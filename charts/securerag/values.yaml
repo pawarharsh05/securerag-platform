@@ -1,0 +1,70 @@
+image:
+  # Placeholders are replaced by scripts/configure.sh before the first push.
+  registry: ghcr.io/pawarharsh05/securerag-platform
+  # Set by scripts/bump-image-tag.sh to the commit SHA that CI built and signed.
+  tag: "REPLACE_WITH_COMMIT_SHA"
+  pullPolicy: IfNotPresent
+
+# Created out-of-band by Terraform so secrets never live in Git.
+secretName: securerag-secrets
+
+services:
+  gateway:
+    replicas: 1
+    env:
+      INGEST_URL: http://ingest:8080
+      RAG_URL: http://rag:8080
+      RATE_LIMIT_PER_MIN: "30"
+    secretEnv:
+      JWT_SECRET: jwt-secret
+      DEMO_USERS: demo-users
+    resources:
+      requests: {cpu: 50m, memory: 96Mi}
+      limits: {cpu: 500m, memory: 256Mi}
+  guardrail:
+    replicas: 1
+    env: {}
+    secretEnv: {}
+    resources:
+      requests: {cpu: 50m, memory: 96Mi}
+      limits: {cpu: 500m, memory: 256Mi}
+  ingest:
+    replicas: 1
+    env:
+      GUARDRAIL_URL: http://guardrail:8080
+      QDRANT_URL: http://qdrant:6333
+      # Ollama runs on the host (Metal GPU on Apple Silicon); see docs/architecture.md.
+      OLLAMA_URL: http://host.docker.internal:11434
+      EMBED_PROVIDER: ollama
+      EMBED_MODEL: nomic-embed-text
+      EMBED_DIM: "768"
+    secretEnv:
+      JWT_SECRET: jwt-secret
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      limits: {cpu: 500m, memory: 384Mi}
+  rag:
+    replicas: 1
+    env:
+      GUARDRAIL_URL: http://guardrail:8080
+      QDRANT_URL: http://qdrant:6333
+      OLLAMA_URL: http://host.docker.internal:11434
+      EMBED_PROVIDER: ollama
+      EMBED_MODEL: nomic-embed-text
+      EMBED_DIM: "768"
+      LLM_PROVIDER: ollama
+      LLM_MODEL: llama3.2:3b
+    secretEnv:
+      JWT_SECRET: jwt-secret
+      CANARY: canary
+    resources:
+      requests: {cpu: 50m, memory: 128Mi}
+      limits: {cpu: 500m, memory: 384Mi}
+
+networkPolicy:
+  enabled: true
+
+monitoring:
+  enabled: true
+  # Namespace where kube-prometheus-stack runs (allowed to scrape /metrics).
+  namespace: monitoring
