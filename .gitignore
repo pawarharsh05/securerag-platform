@@ -22,3 +22,6 @@ venv/
 .env
 sbom*.cdx.json
 eval-report.json
+
+build/
+dist/
