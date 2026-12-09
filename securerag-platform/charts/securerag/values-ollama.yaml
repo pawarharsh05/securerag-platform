@@ -1,0 +1,13 @@
+# Overlay for real models served by Ollama on the host.
+# Enable it by adding it to helm.valueFiles in gitops/apps/securerag.yaml.
+services:
+  ingest:
+    env:
+      EMBED_PROVIDER: ollama
+      EMBED_DIM: "768"
+  rag:
+    env:
+      EMBED_PROVIDER: ollama
+      EMBED_DIM: "768"
+      LLM_PROVIDER: ollama
+      LLM_MODEL: llama3.2:1b
