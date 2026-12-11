@@ -2,7 +2,7 @@ image:
   # Placeholders are replaced by scripts/configure.sh before the first push.
   registry: ghcr.io/pawarharsh05/securerag-platform
   # Set by scripts/bump-image-tag.sh to the commit SHA that CI built and signed.
-  tag: "REPLACE_WITH_COMMIT_SHA"
+  tag: "3f1fc0ea788e220a9867975c4a8ea6d8a5f5a29e"
   pullPolicy: IfNotPresent
 
 # Created out-of-band by Terraform so secrets never live in Git.
