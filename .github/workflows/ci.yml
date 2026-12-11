@@ -217,9 +217,20 @@ jobs:
       - name: Attest SBOM
         if: github.ref == 'refs/heads/main'
         run: |
-          cosign attest --yes --type cyclonedx \
-            --predicate "sbom-${{ matrix.service }}.cdx.json" \
-            "${IMAGE}@${{ steps.push.outputs.digest }}"
+          for attempt in 1 2 3; do
+            if cosign attest --yes --type cyclonedx \
+              --predicate "sbom-${{ matrix.service }}.cdx.json" \
+              "${IMAGE}@${{ steps.push.outputs.digest }}"; then
+              exit 0
+            fi
+
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((10 * (2 ** (attempt - 1))))
+              echo "::warning::SBOM attestation failed (attempt ${attempt}/3); retrying in ${delay}s"
+              sleep "$delay"
+            fi
+          done
+          exit 1
 
       - name: Summarise signed image
         if: github.ref == 'refs/heads/main'
