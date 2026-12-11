@@ -33,11 +33,11 @@ services:
     env:
       GUARDRAIL_URL: http://guardrail:8080
       QDRANT_URL: http://qdrant:6333
-      # Ollama runs on the host (Metal GPU on Apple Silicon); see docs/architecture.md.
+      # Lite defaults: offline providers need no model server. Use values-ollama.yaml for real models.
       OLLAMA_URL: http://host.docker.internal:11434
-      EMBED_PROVIDER: ollama
+      EMBED_PROVIDER: hash
       EMBED_MODEL: nomic-embed-text
-      EMBED_DIM: "768"
+      EMBED_DIM: "512"
     secretEnv:
       JWT_SECRET: jwt-secret
     resources:
@@ -49,10 +49,10 @@ services:
       GUARDRAIL_URL: http://guardrail:8080
       QDRANT_URL: http://qdrant:6333
       OLLAMA_URL: http://host.docker.internal:11434
-      EMBED_PROVIDER: ollama
+      EMBED_PROVIDER: hash
       EMBED_MODEL: nomic-embed-text
-      EMBED_DIM: "768"
-      LLM_PROVIDER: ollama
+      EMBED_DIM: "512"
+      LLM_PROVIDER: echo
       LLM_MODEL: llama3.2:3b
     secretEnv:
       JWT_SECRET: jwt-secret
@@ -65,6 +65,7 @@ networkPolicy:
   enabled: true
 
 monitoring:
-  enabled: true
+  # Needs kube-prometheus-stack (gitops/optional/monitoring.yaml); off by default for small machines.
+  enabled: false
   # Namespace where kube-prometheus-stack runs (allowed to scrape /metrics).
   namespace: monitoring

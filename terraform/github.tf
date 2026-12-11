@@ -1,4 +1,6 @@
 resource "github_repository" "platform" {
+  count = var.manage_github ? 1 : 0
+
   name        = var.repository_name
   description = "Multi-tenant RAG platform: microservices, GitOps, signed images, zero-trust networking"
   visibility  = "public"
@@ -18,13 +20,17 @@ resource "github_repository" "platform" {
 }
 
 resource "github_repository_vulnerability_alerts" "this" {
-  repository = github_repository.platform.name
+  count = var.manage_github ? 1 : 0
+
+  repository = github_repository.platform[0].name
   enabled    = true
 }
 
 # Allow only selected actions and require every action to be pinned to a commit SHA.
 resource "github_actions_repository_permissions" "this" {
-  repository           = github_repository.platform.name
+  count = var.manage_github ? 1 : 0
+
+  repository           = github_repository.platform[0].name
   allowed_actions      = "selected"
   sha_pinning_required = true
 
@@ -44,9 +50,9 @@ resource "github_actions_repository_permissions" "this" {
 
 # Enable after the first push (needs the main branch to exist).
 resource "github_branch_protection" "main" {
-  count = var.enable_branch_protection ? 1 : 0
+  count = var.manage_github && var.enable_branch_protection ? 1 : 0
 
-  repository_id = github_repository.platform.node_id
+  repository_id = github_repository.platform[0].node_id
   pattern       = "main"
 
   required_status_checks {

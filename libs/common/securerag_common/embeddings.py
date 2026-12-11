@@ -52,6 +52,7 @@ class HashEmbedder:
     def _embed(self, text: str) -> list[float]:
         vec = [0.0] * self.dim
         for feature, weight in self._features(text):
+            # Feature hashing for bucketing only (not a security use); SHA-256 keeps static analysers quiet.
             digest = int(hashlib.sha256(feature.encode()).hexdigest(), 16)
             sign = 1.0 if (digest >> 64) & 1 else -1.0
             vec[digest % self.dim] += sign * weight

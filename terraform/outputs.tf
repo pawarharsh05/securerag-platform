@@ -1,9 +1,5 @@
-output "repository_url" {
-  value = github_repository.platform.html_url
-}
-
 output "repository_clone_url" {
-  value = github_repository.platform.http_clone_url
+  value = local.repo_url
 }
 
 output "kubeconfig_path" {

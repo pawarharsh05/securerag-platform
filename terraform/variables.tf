@@ -26,3 +26,9 @@ variable "argocd_chart_version" {
   description = "Argo CD Helm chart version (argo-cd). Pin it for reproducible builds."
   default     = null
 }
+
+variable "manage_github" {
+  type        = bool
+  description = "Let Terraform manage the GitHub repository settings. Leave false if you created the repository by hand."
+  default     = false
+}

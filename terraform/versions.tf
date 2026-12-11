@@ -11,6 +11,8 @@ terraform {
 }
 
 locals {
+  repo_url = "https://github.com/${var.github_owner}/${var.repository_name}.git"
+
   # A fixed path keeps the provider configuration known at plan time.
   kubeconfig_path = "${path.module}/kubeconfig"
 }

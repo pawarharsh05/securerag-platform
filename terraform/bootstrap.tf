@@ -32,6 +32,22 @@ resource "helm_release" "argocd" {
   wait             = true
   timeout          = 900
 
+  # Lite install for small machines: these components are not needed for this project.
+  set {
+    name  = "dex.enabled"
+    value = "false"
+  }
+
+  set {
+    name  = "notifications.enabled"
+    value = "false"
+  }
+
+  set {
+    name  = "applicationSet.enabled"
+    value = "false"
+  }
+
   depends_on = [helm_release.cilium]
 }
 
@@ -46,7 +62,7 @@ resource "kubectl_manifest" "root_app" {
     spec = {
       project = "default"
       source = {
-        repoURL        = github_repository.platform.http_clone_url
+        repoURL        = local.repo_url
         targetRevision = "main"
         path           = "gitops/apps"
       }

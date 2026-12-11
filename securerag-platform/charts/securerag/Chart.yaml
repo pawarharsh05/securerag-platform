@@ -1,6 +1,0 @@
-apiVersion: v2
-name: securerag
-description: Multi-tenant RAG platform (gateway, guardrail, ingest, rag)
-type: application
-version: 0.1.0
-appVersion: "0.1.0"

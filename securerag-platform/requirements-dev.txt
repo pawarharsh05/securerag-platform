@@ -1,2 +1,0 @@
--r services/rag/requirements.txt
-pytest==9.2.0

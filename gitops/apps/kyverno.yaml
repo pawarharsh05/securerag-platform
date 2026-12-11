@@ -12,6 +12,13 @@ spec:
     chart: kyverno
     # Pin an exact chart version after the first successful sync.
     targetRevision: "*"
+    helm:
+      valuesObject:
+        # Lite install: the admission controller enforces policies; reports and cleanup are not needed here.
+        reportsController:
+          enabled: false
+        cleanupController:
+          enabled: false
   destination:
     server: https://kubernetes.default.svc
     namespace: kyverno

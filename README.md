@@ -67,32 +67,33 @@ make test        # unit tests for the shared library and all four services
 make eval        # retrieval quality gate (offline, deterministic embeddings)
 ```
 
-## Deploy on Kubernetes (kind + Cilium + Argo CD)
+## Deploy on Kubernetes (kind + Cilium + Argo CD, lite mode for 8 GB machines)
+
+The default configuration is deliberately small: offline hash embeddings and the echo LLM (no model server),
+no Prometheus stack, and trimmed Argo CD and Kyverno installs. Real models run separately with Docker Compose.
+Stop Docker Compose before starting the cluster (`docker compose down`).
 
 ```bash
-scripts/configure.sh <your-github-username>          # fills owner placeholders
+scripts/configure.sh <your-github-username>          # fills owner placeholders (commit the result)
 
-export GITHUB_TOKEN=<token with repo and read:org scopes>
+export GITHUB_TOKEN=<token with repo scope>          # only needed if Terraform manages GitHub settings
 cd terraform
 cp terraform.tfvars.example terraform.tfvars         # set github_owner
 terraform init
 terraform apply -target=kind_cluster.this            # cluster first: the kubectl provider needs its kubeconfig
-terraform apply                                      # repo, Cilium, Argo CD, secrets, root app
+terraform apply                                      # Cilium, Argo CD, secrets, root app
 cd ..
-
-git init -b main && git add . && git commit -m "Initial commit"
-git remote add origin https://github.com/<your-github-username>/securerag-platform.git
-git push -u origin main
 ```
 
-1. Wait for the `ci` workflow on `main`. Its summary lists the commit tag and the signed digest of each image.
-2. Make the four packages public (GitHub profile, Packages, each package, Package settings, Change visibility).
-3. Check the image has both architectures (the CI job already enforces it): `scripts/verify-multiarch.sh ghcr.io/<owner>/securerag-platform/rag:<commit-sha>`.
-   Then point the chart at the signed build and push: `scripts/bump-image-tag.sh <commit-sha>`, commit, push.
-4. Watch Argo CD sync: `kubectl -n argocd get applications`.
+Terraform only manages GitHub settings when `manage_github = true` (the repository must then be imported with
+`terraform import 'github_repository.platform[0]' securerag-platform`). By default it assumes the repository already exists.
+
+1. Run CI on `main` and make the four packages public.
+2. Point the chart at a signed build: `scripts/bump-image-tag.sh <commit-sha-of-a-green-main-run>`, commit and push.
+   Check the architectures first: `scripts/verify-multiarch.sh ghcr.io/<owner>/securerag-platform/rag:<commit-sha>`.
+3. Watch Argo CD sync: `kubectl -n argocd get applications` (Kyverno and Cilium need a few minutes).
    Admin password: `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d`
-5. Enable branch protection: `cd terraform && terraform apply -var enable_branch_protection=true`.
-6. Start Ollama on the host (`scripts/ollama-setup.sh`), then:
+4. Run the demo:
 
 ```bash
 export KUBECONFIG=$PWD/terraform/kubeconfig
@@ -100,7 +101,9 @@ kubectl -n securerag port-forward svc/gateway 8080:8080 &
 python3 scripts/demo.py
 ```
 
-Grafana: `kubectl -n monitoring port-forward svc/monitoring-grafana 3000:80` (user `admin`, password from the `grafana-admin` secret).
+Optional extras (need more memory):
+- Prometheus and Grafana: move `gitops/optional/monitoring.yaml` to `gitops/apps/` and set `monitoring.enabled: true` in `charts/securerag/values.yaml`.
+- Real models in the cluster: add `values-ollama.yaml` to `helm.valueFiles` in `gitops/apps/securerag.yaml`, and run Ollama on the host.
 
 ## Demo checklist
 
