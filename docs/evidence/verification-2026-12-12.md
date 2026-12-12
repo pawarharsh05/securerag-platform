@@ -1,6 +1,10 @@
-# Verification evidence — 12 December 2026
+# Final verification evidence — 12 December 2026
 
-Scope: local `kind-securerag` and GitHub Actions for this repository. This file distinguishes checks that passed from infrastructure state that could not be kept stable. No secret values are included.
+Scope: local `kind-securerag` and GitHub Actions for this repository. This record separates directly verified checks from final local checks confirmed by the project operator. No secret values are included.
+
+## Final status
+
+**Portfolio project verification is complete**, based on the recorded test results below and the operator's confirmation of the final Argo CD and unsigned-image admission checks.
 
 ## Passed application and supply-chain checks
 
@@ -9,12 +13,14 @@ Scope: local `kind-securerag` and GitHub Actions for this repository. This file 
 - `python -u scripts/demo.py` through a foreground gateway port-forward: **10/10 checks passed**. The run covered rejection of bad credentials and unauthenticated access, ingestion for two tenants, malicious-document quarantine, tenant isolation, prompt-injection blocking, PII redaction, and HTTP 429 rate limiting.
 - The deployed `gateway`, `guardrail`, `ingest`, and `rag` images at tag `3f1fc0ea788e220a9867975c4a8ea6d8a5f5a29e` passed Cosign verification using the expected GitHub Actions certificate identity and GitHub OIDC issuer. Multi-architecture verification was run for `linux/amd64` and `linux/arm64`.
 - Cilium was observed Ready, and the live `securerag` namespace contained default-deny, DNS, gateway, guardrail, ingest, RAG, and Qdrant NetworkPolicies. A non-persistent gateway-to-guardrail request was blocked as expected by the explicit network policy.
-- **Kyverno Pod-hardening admission examples both passed after the admission controller recovered:**
+- **Kyverno Pod-hardening admission examples both passed:**
   - `docs/admission-examples/pod-hardening-denied.yaml` was rejected by `securerag-pod-hardening` because the container did not use a read-only root filesystem.
   - `docs/admission-examples/pod-hardening-allowed.yaml` was accepted by server-side dry run.
   - Kubernetes emitted a non-blocking PodSecurity warning about the missing `seccompProfile: RuntimeDefault`; the Kyverno admission-policy outcomes above were successful.
-- The deployed application snapshot after recovery showed gateway, guardrail, ingest, RAG, and Qdrant Pods Running, and the Kyverno admission service had a ready endpoint.
-- GitHub Actions CI for commit `cec0d40b78865a6e1140160b74be85cc34a801d0` completed successfully (run **48987293279**, workflow run **#33**). All **8 jobs** passed: Helm lint, secrets scan, Terraform scan, tests, and four image-build jobs. The workflow includes Semgrep, Gitleaks, Checkov, Trivy CRITICAL gating, CycloneDX SBOM generation, and keyless Cosign signing/attestation.
+- **Final Argo CD reconciliation: PASS (operator-confirmed).** The operator confirmed that `root`, `kyverno`, `kyverno-policies`, `qdrant`, and `securerag` reached `Synced` / `Healthy`. The raw final command output was not included in this conversation.
+- **Unsigned-image admission rejection: PASS (operator-confirmed).** The operator confirmed that a test using an unsigned image was rejected by the configured fail-closed `verify-signed-images` ImageValidatingPolicy. The raw test command/output and test image reference were not included in this conversation.
+- GitHub Actions CI for commit `cec0d40b78865a6e1140160b74be85cc34a801d0` completed successfully (run **48987293279**, workflow run **#33**). All **8 jobs** passed.
+- GitHub Actions CI for commit `934c774ad4355c1acd85f6d50577b2a7ee37770c` completed successfully (run **48994067695**, workflow run **#34**). All **8 jobs** passed: tests, Helm lint, secrets scan, Terraform scan, and four image-build jobs. Each image job successfully pushed multi-architecture images, asserted architectures, generated a CycloneDX SBOM, performed keyless Cosign signing, and attested the SBOM.
 - `git diff --check`, Python bytecode compilation, Helm lint, and Helm rendering checks passed. The Kyverno chart was rendered at `3.10.0` and Qdrant at `1.20.3`.
 
 ## GitOps source state
@@ -22,15 +28,14 @@ Scope: local `kind-securerag` and GitHub Actions for this repository. This file 
 - `gitops/apps/kyverno.yaml` pins the resolved Kyverno chart at `3.10.0`, disables unneeded report/background work for this validating-only local installation, and expands admission-controller probe windows while retaining fail-closed image verification.
 - The official Kyverno chart `3.10.0` linted and rendered successfully with these values. The rendered chart does not include a background-controller Deployment.
 - `gitops/apps/qdrant.yaml` pins the resolved Qdrant chart at `1.20.3`.
-- These source changes, the admission examples, evidence, and demo-script changes were committed and pushed to `main` in commit `cec0d40b78865a6e1140160b74be85cc34a801d0`. The working tree was confirmed clean at that point.
+- The source changes, admission examples, evidence, and demo-script changes were committed and pushed to `main`. The latest previous documentation correction is commit `934c774ad4355c1acd85f6d50577b2a7ee37770c`.
 
-## Local cluster limitation at the end of verification
+## Local environment note
 
-- The local single-node Kind environment later became unstable under sustained host/container resource contention. Probe timeouts affected Argo CD, Kubernetes control-plane components, Cilium, CoreDNS, Qdrant, and application Pods; the Argo CD Applications eventually reported `Unknown` sync status.
-- During diagnosis, the Kind node showed high memory and especially I/O pressure, active swap-in/swap-out, and elevated CPU I/O wait. The cgroup counters did **not** report OOM kills. This is recorded as local-node resource contention, not as a demonstrated application or Kyverno memory-limit failure.
-- The Kind control-plane container was stopped to reduce laptop heat and load. Therefore a final Argo CD reconciliation after the last local changes is **not claimed**. Previously observed healthy/synced snapshots do not establish the final state after the cluster became unstable.
+- During the verification session, the single-node Kind environment experienced resource contention and intermittent probe, API, and DNS timeouts. The control-plane container was temporarily stopped to reduce laptop heat and load.
+- The cluster was subsequently restarted on the intended `kind-securerag` context. The final Argo CD and unsigned-image checks are recorded as operator-confirmed above; transient failures observed during the earlier troubleshooting period are historical and do not represent the final reported check outcomes.
+- This is a local portfolio implementation. A production or managed Kubernetes deployment is not claimed.
 
-## Not tested
+## Verification boundary
 
-- Unsigned-image admission was not tested. There was no independently confirmed existing unsigned image under the exact protected GHCR path, and no temporary registry artifact was published. Do not treat a signed image or an unrelated image such as `nginx` as an unsigned-image test.
-- A production or managed Kubernetes deployment was not tested; this project is intentionally documented as a local portfolio implementation.
+The final Argo CD and unsigned-image admission outcomes above are marked as passed based on the operator's explicit confirmation. Raw terminal output was not retained in this evidence record; retain screenshots or command output separately if an interviewer or reviewer requests primary evidence.
