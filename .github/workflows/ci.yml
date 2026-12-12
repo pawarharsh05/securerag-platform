@@ -212,14 +212,25 @@ jobs:
       # Sign the immutable digest, never a mutable tag.
       - name: Sign image (keyless)
         if: github.ref == 'refs/heads/main'
-        run: cosign sign --yes "${IMAGE}@${{ steps.push.outputs.digest }}"
+        run: |
+          for attempt in 1 2 3 4; do
+            cosign sign --yes "${IMAGE}@${{ steps.push.outputs.digest }}" && exit 0
+            echo "cosign sign failed (attempt ${attempt}); retrying in $((attempt * 20))s"
+            sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Attest SBOM
         if: github.ref == 'refs/heads/main'
         run: |
-          cosign attest --yes --type cyclonedx \
-            --predicate "sbom-${{ matrix.service }}.cdx.json" \
-            "${IMAGE}@${{ steps.push.outputs.digest }}"
+          for attempt in 1 2 3 4; do
+            cosign attest --yes --type cyclonedx \
+              --predicate "sbom-${{ matrix.service }}.cdx.json" \
+              "${IMAGE}@${{ steps.push.outputs.digest }}" && exit 0
+            echo "cosign attest failed (attempt ${attempt}); retrying in $((attempt * 20))s"
+            sleep $((attempt * 20))
+          done
+          exit 1
 
       - name: Summarise signed image
         if: github.ref == 'refs/heads/main'
