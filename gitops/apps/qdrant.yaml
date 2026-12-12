@@ -10,8 +10,8 @@ spec:
   source:
     repoURL: https://qdrant.github.io/qdrant-helm
     chart: qdrant
-    # Pin an exact chart version after the first successful sync.
-    targetRevision: "*"
+    # Version resolved by the existing local Argo CD application.
+    targetRevision: "1.20.3"
     helm:
       releaseName: qdrant
       valuesObject:

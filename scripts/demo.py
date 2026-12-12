@@ -2,7 +2,8 @@
 """End-to-end security demo. Prints PASS/FAIL per check and exits 1 if any check fails.
 
 Usage:
-  kubectl -n securerag port-forward svc/gateway 8080:8080 &   # cluster mode
+  export KUBECONFIG="$PWD/terraform/kubeconfig"                # cluster mode
+  kubectl -n securerag port-forward svc/gateway 8080:8080
   python3 scripts/demo.py
 Credentials: ALICE_PASSWORD / BOB_PASSWORD env vars, else read from the cluster secret,
 else the docker-compose defaults.
@@ -55,7 +56,20 @@ def credentials() -> dict[str, str]:
     alice, bob = os.getenv("ALICE_PASSWORD"), os.getenv("BOB_PASSWORD")
     if alice and bob:
         return {"alice": alice, "bob": bob}
+    # Docker Compose uses the documented static defaults. Only read a cluster
+    # secret when the caller deliberately supplied the SecureRAG kubeconfig;
+    # never inspect whichever Kubernetes context happens to be the default.
+    if not os.getenv("KUBECONFIG"):
+        return {"alice": "alice-demo-pw", "bob": "bob-demo-pw"}
     try:
+        context = subprocess.run(
+            ["kubectl", "config", "current-context"],
+            check=True,
+            capture_output=True,
+            text=True,
+        ).stdout.strip()
+        if context != "kind-securerag":
+            sys.exit(f"refusing to read demo credentials from Kubernetes context {context!r}")
         raw = subprocess.run(
             ["kubectl", "-n", "securerag", "get", "secret", "securerag-secrets", "-o", "jsonpath={.data.demo-users}"],
             check=True, capture_output=True, text=True,
@@ -63,7 +77,7 @@ def credentials() -> dict[str, str]:
         entries = base64.b64decode(raw).decode().split(",")
         return {e.split(":")[0]: e.split(":")[1] for e in entries}
     except (subprocess.CalledProcessError, FileNotFoundError, ValueError):
-        return {"alice": "alice-demo-pw", "bob": "bob-demo-pw"}
+        sys.exit("could not read cluster demo credentials; verify KUBECONFIG and the securerag-secrets Secret")
 
 
 def login(user: str, password: str) -> str:

@@ -1,0 +1,24 @@
+# A policy-matching, compliant control. Use only with --dry-run=server.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: pod-hardening-allowed
+  namespace: securerag
+  labels:
+    app.kubernetes.io/part-of: securerag
+spec:
+  restartPolicy: Never
+  containers:
+    - name: policy-control
+      image: ghcr.io/pawarharsh05/securerag-platform/gateway:3f1fc0ea788e220a9867975c4a8ea6d8a5f5a29e
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        capabilities:
+          drop: [ALL]
+      resources:
+        limits:
+          cpu: 100m
+          memory: 128Mi
